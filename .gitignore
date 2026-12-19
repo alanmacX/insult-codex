@@ -10,3 +10,6 @@ pending.json
 .venv/
 .local/
 report.html
+decisions.json
+*.ids
+RageReport*.html

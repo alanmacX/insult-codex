@@ -1,7 +1,7 @@
 import os,json,collections,re,datetime,hashlib,argparse,webbrowser
 from pathlib import Path
 from rollouts import load
-from detect import classify,lex
+from detect import classify
 from html import escape
 
 base=Path(__file__).resolve().parent
@@ -12,6 +12,8 @@ cli.add_argument('--budget',type=int,default=0,choices=range(101),metavar='0..10
 cli.add_argument('--apply',type=Path)
 cli.add_argument('--scnet-send',action='store_true',help='将本年用户正文及候选的上轮回复片段发给 SCNet，可能产生费用')
 cli.add_argument('--scnet-results',action='store_true')
+cli.add_argument('--export-words',type=Path)
+cli.add_argument('--import-words',type=Path)
 cli.add_argument('--open',action='store_true')
 cli.add_argument('--out',type=Path,default=base/'report.html')
 args=cli.parse_args()
@@ -63,7 +65,7 @@ if args.apply:
   if label is not None and not (type(label)==list and len(label)==2 and all(type(x)==int for x in label) and label[0] in range(3) and label[1] in range(7)):cli.error('复核格式错误')
  verified.update(incoming)
  votes.write_text(json.dumps(verified))
-labels={};pending=[];words={};auto=0
+labels={};pending=[];auto=0
 for uid,(_,v,_) in zip(msgs,M):
  k=key(uid)
  found=classify(v) if not args.scnet_results or key(uid) in verified else None
@@ -76,7 +78,7 @@ for uid,(_,v,_) in zip(msgs,M):
   label,sure,word,excerpt=found
   if sure:labels[k]=label;auto+=1
   else:pending.append(dict(id=k,suggestion=label,text=excerpt,previous=context[uid][-100:]))
- if found and found[2]:words[k]=found[2]
+
 queue=local/'queue.json'
 if args.budget:
  queue.write_text(json.dumps(pending[:args.budget],ensure_ascii=False),encoding='utf-8')
@@ -104,7 +106,20 @@ if args.scnet_results:
  if not first:cli.error('没有 SCNet 结果')
  labels={k:v for k,v in {**first,**second}.items() if v is not None}
  pending=[]
-terms='|'.join(map(re.escape,sorted(sum(lex,[]),key=len,reverse=True)))
+vocab={};families={}
+items=[(key(u),v) for u,(_,v,i) in zip(msgs,M) if key(u) in labels]
+if args.export_words:
+ from wordpack import export
+ export(items,args.export_words)
+ raise SystemExit
+if args.import_words:
+ from wordpack import ingest
+ vocab=ingest(items,args.import_words)
+elif args.scnet_results:
+ from vocabulary import extract,merge
+ items=[(key(u),v) for u,(_,v,_) in zip(msgs,M) if key(u) in labels]
+ vocab,audit['vocabulary']=extract(items,folder,args.scnet_send)
+ families=merge(vocab,folder,args.scnet_send)
 review={k:c for k,(_,c) in labels.items()}
 rows=collections.defaultdict(C)
 for m,n in tokens.items():rows[m]['tokens']=n
@@ -137,7 +152,9 @@ for n,(j,(d,v,i)) in enumerate(zip(msgs,M)):
  causes[review[key(j)]]+=1
  days[d.strftime('%m/%d')]+=1
  last[i]=n
- cloud.update(re.findall(terms,v.lower()) or ([words[key(j)]] if key(j) in words else []))
+ for raw,canonical,count in vocab.get(key(j),[]):
+  word=families.get(raw,canonical)
+  if word:cloud[word]+=count
 out=C()
 for i,n in last.items():
  seq=[w for d,w,j in M[n+1:] if j==i and d.year==year][:6]
@@ -177,7 +194,9 @@ expensive=None
 if cost:
  u,n=cost.most_common(1)[0]
  d,v,i=M[list(msgs).index(u)]
- words_in_quote=list(re.finditer(terms,v.lower()))
+ originals=sorted({raw for raw,_,_ in vocab.get(key(u),[])},key=len,reverse=True)
+ terms='|'.join(map(re.escape,originals))
+ words_in_quote=list(re.finditer(terms,v)) if terms else []
  if words_in_quote:
   pos=words_in_quote[0].start()
   snippet=re.split('[。！？!?\n]',v[:pos])[-1][-32:]+re.split('[。！？!?\n]',v[pos:])[0][:32]

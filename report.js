@@ -22,11 +22,63 @@ html('peak',D.hits?D.days.length+' 天骂过 Codex，'+D.days[0][0].split('/').m
 const names=['语言问题','前端审美与交互','不听指令、擅自改动','只说不做、反复确认','反复修不好','理解或技术错误','原因不详','编造或虚报完成','权限、工具与环境','耗时太长']
 html('why',bars(D.causes.map((v,i)=>[names[i],v]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])))
 let masked=true
+const box=$('words')
 function cloud(){
-html('words',D.cloud.slice(0,22).map(([w,n])=>'<span style="font-size:'+Math.min(64,15+4.3*Math.sqrt(n))+'px">'+(masked?w[0]+'*'.repeat(w.length-1):w)+'<sup>'+n+'</sup></span>').join('')||'')
-$('mask').setAttribute('aria-pressed',String(!masked))
-$('mask').setAttribute('aria-label',masked?'显示原词':'隐藏原词')}
-$('mask').onclick=()=>{masked=!masked;cloud()};cloud()
+ const width=box.clientWidth
+ if(!width)return
+ box.replaceChildren()
+ const top=D.cloud[0]?.[1]||1
+ const size=Math.min(1,width/460)
+
+ const palette=['#cf204b','#231d31','#653baa','#3c245c','#963651','#403b50']
+ const page=document.createDocumentFragment()
+ let height=Math.max(400,Math.round(width*1.05))
+ const ctx=document.createElement('canvas').getContext('2d')
+ const used=[]
+ const fits=(x,y,w,h)=>x>=0&&x+w<=width&&y>=0&&y+h<=height&&!used.some(b=>x<b.x+b.w+3&&x+w+3>b.x&&y<b.y+b.h+3&&y+h+3>b.y)
+ for(const [idx,[word,n]] of D.cloud.entries()){
+  const label=masked?(word.length===1?'＊':word[0]+'＊'.repeat(word.length-1)):word
+  let fs=Math.max(13,Math.round((18+91*Math.pow((n-1)/Math.max(top-1,1),.62))*size))
+  const vertical=(idx===2||idx%7===4||idx%13===5)&&word.length<6
+  const tag=document.createElement('button')
+  tag.className='term'
+  tag.textContent=label
+  tag.title=label+' · '+n+' 次'
+  tag.setAttribute('aria-label',tag.title)
+  tag.style.color=palette[idx<3?idx:1+(idx*3)%5]
+  let placed=false
+  for(;fs>=12&&!placed;fs-=2){
+   const weight=fs>26?900:650
+   ctx.font=weight+' '+fs+'px "PingFang SC","Microsoft YaHei",sans-serif'
+   const len=Math.ceil(ctx.measureText(label).width)
+   const w=vertical?fs+2:len+2,h=vertical?fs*label.length+2:fs+2
+   for(let j=0;j<4000;j++){
+    const a=j*.41+idx*1.7,r=5.6*Math.sqrt(j)
+    const x=Math.round((width-w)/2+r*Math.cos(a)),y=Math.round((height-h)/2+r*Math.sin(a)*1.13)
+    if(!fits(x,y,w,h))continue
+    used.push({x,y,w,h})
+    Object.assign(tag.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',fontWeight:weight,fontSize:fs+'px',writingMode:vertical?'vertical-rl':'horizontal-tb'})
+    placed=true;break
+   }
+  }
+  if(!placed){
+   const y=height+4
+   Object.assign(tag.style,{top:y+'px',left:0,width:'100%',fontSize:'14px',height:'20px'})
+   height+=24
+  }
+  tag.onmouseenter=tag.onfocus=tag.onclick=()=>{$('count').textContent=tag.title}
+  page.append(tag)
+ }
+ box.style.height=height+'px'
+ box.append(page)
+ $('count').textContent=''
+ $('mask').setAttribute('aria-pressed',String(!masked))
+ $('mask').setAttribute('aria-label',masked?'显示原词':'隐藏原词')
+}
+$('mask').onclick=()=>{masked=!masked;cloud()}
+let lastWidth=0
+new ResizeObserver(()=>{if(box.clientWidth!==lastWidth){lastWidth=box.clientWidth;cloud()}}).observe(box)
+cloud()
 const all=Object.entries(D.rows).sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}))
 const hits=sum(all.map(([,r])=>r.hits||0)),uses=sum(all.map(([,r])=>r.uses||0))
 const list=all.filter(([,r])=>r.uses).sort((a,b)=>(b[1].hits||0)-(a[1].hits||0))
