@@ -1,0 +1,12 @@
+review.json
+data.js
+.DS_Store
+.rollouts.json
+__pycache__/
+labels.json
+.raw-tmp
+checked.json
+pending.json
+.venv/
+.local/
+report.html
