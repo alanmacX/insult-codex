@@ -1,2 +1,1 @@
-pypinyin==0.55.0
 zstandard==0.25.0

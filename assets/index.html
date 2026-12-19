@@ -19,14 +19,14 @@
 #words .term{position:absolute;margin:0;padding:0;line-height:1;white-space:nowrap;text-decoration:none;font-family:"PingFang SC","Microsoft YaHei",sans-serif;display:grid;place-items:center}
 #words .term:hover,#words .term:focus-visible{color:#fff!important;background:#211927;outline:3px solid #211927;z-index:1}
 #count{font-size:14px;color:#6d335d;margin:0 0 24px auto;max-width:42%;overflow-wrap:anywhere}
-</style>
-<main><nav><span>Codex 挨骂年鉴</span><span>2026</span></nav>
+#save{font:600 14px system-ui;color:white;background:#211927;text-decoration:none;padding:8px 14px}#save:hover{background:var(--heat)}#insight{font-size:18px;margin-bottom:18px}#insight:empty{display:none}</style>
+<main><nav><span>Codex 挨骂年鉴</span><span>2026</span><button id="save">导出长图</button></nav>
 <header><div><h1>这一年，你骂了 Codex <span style="white-space:nowrap"><strong id="total"></strong>次</span></h1></div><div id="hero"></div></header>
-<figure><div id="timeline"></div><div id="months"></div><figcaption id="peak"></figcaption></figure>
+<p id="insight"></p><figure><div id="timeline"></div><div id="months"></div><figcaption id="peak"></figcaption></figure>
 <section class="grid"><article><h2>为什么骂？</h2><div id="why"></div></article><article><div class="line"><h2>高频骂词</h2><output id="count"></output><button type="button" id="mask" aria-label="显示原词" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="off"><path d="M3 3l18 18M9.4 5.3A10 10 0 0 1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3 4M6 6.5A17 17 0 0 0 2 12s3.5 7 10 7c2.1 0 4-.7 5.5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g><g class="on"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g></svg></button></div><div id="words"></div></article></section>
 <section id="price" hidden><h2>最昂贵的一句脏话</h2><blockquote id="quote"></blockquote><p id="spent"></p></section>
 <section><h2>谁挨骂最多？</h2><p id="lead"></p><div class="ranks" id="compare"></div></section>
 <section><h2>你用过的模型的风评如何？</h2><div class="ranks" id="bench"></div></section>
 <section class="grid"><article><h2>骂就骂了，骂了有用吗</h2><p id="streak"></p><div id="ends"></div></article><article><h2 id="persona"></h2><div id="icons" class="profiles"></div></article></section>
 </main>
-<script src="data.js"></script><script src="report.js"></script></html>
+<script src="data.js"></script><script src="html2canvas.min.js"></script><script src="report.js"></script></html>

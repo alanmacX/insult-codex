@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex 挨骂年鉴"
+  short_description: "复盘你和 Codex 的争执、模型风评与高频骂词，生成可导出长图的年报"
+  default_prompt: "用 $insult-codex 复盘今年我骂 Codex 的记录，生成交互年报。"

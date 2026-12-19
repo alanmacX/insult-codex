@@ -1,26 +1,16 @@
-# Rage Report
-中文 Codex 挨骂年报。解压到可写目录。需要 Python 3.9–3.13 和 venv，首次联网安装 pypinyin、zstandard 到项目自己的 .venv。macOS 双击 Start.command，Windows（含 py 启动器）双击 Start.bat；也可以在目录执行：
+# Codex 挨骂年鉴
 
-    python3 run.py --open
+这是给 Codex 的 Skill 和离线报告模板。把整个目录放在 ~/.codex/skills/insult-codex 下，开启新对话：
 
-默认从 CODEX_HOME 或 ~/.codex 读取本机当年记录。Windows 命令用 py -3 替换 python3。可指定：
+> 用 $insult-codex 复盘今年我骂 Codex 的记录。重点看哪些模型最不听指令，哪些话是我说重了。
 
-    python3 run.py --home "/path/to/.codex" --year 2026 --out my-report.html
+主助手主持复盘，默认由 GPT-6.1 Terra 逐批审阅。可以要求看争议样本、改口径、重新归类。用户不需要执行脚本或配置第三方 API。历史审阅使用当前助手的模型额度。系统无 Terra 时由主助手复核。
 
-输出 report.html 可离线打开，可能包含打码的消息摘录。默认不调用 LLM，无需 API Key。没有消息时会提示检查目录或年份，不会生成虚假统计。
+报告可离线打开，点「导出长图」下载 PNG。图片保留词云打码状态，展开所有排名。分享前检查对话摘录。
 
-## 如何识别
-本地比较分句的拼音二元、三元组与正负例，结合对象词、指代和同音匹配。直接辱骂、骂产出和带粗口的斥责合并统计，每条消息最多计一次。
+- SKILL.md：交互与审阅流程
+- references/review.md：判定和交接协议
+- assets/：HTML、交互、图标和 MIT 许可的 html2canvas 1.4.1
+- scripts/：只读整理本机日志、校验复核记录及渲染。不会自动判定辱骂。需要 Python 3.9+、zstandard。
 
-## 可选复核
-让 Codex 按 SKILL.md 复核，或运行 python3 run.py --budget 20。仅导出至多 20 个疑难片段（单条最多 180 字加上一条回复末尾 100 字）到终端打印的 queue.json。只有让助手读取时才消耗其额度。不要公开 .local 目录。
-创建 decisions.json，如 {"候选id":[0,5],"另一个id":null}，编号见 SKILL.md，null 表示排除。执行 python3 run.py --apply decisions.json --open。已决定项按消息摘要缓存，同一目录和年份不会重复排队。重新指定预算会刷新队列。
-
-## 覆盖与限制
-只读优先使用 thread_history_*.sqlite，按 clientId 或 turn_id + item_id 去重。递归扫描 sessions 与 archived_sessions 的 .jsonl 和 .jsonl.zst。缺失会话回退到日志；同一角色优先 event_msg，否则 response_item。不保证能恢复部分缺失或已删除的轮次。模型优先匹配上一条助手回复的 turn_context，否则用会话标签。Token 仅纳入有模型的 token_usage_record，按响应去重。AA 分数为静态参考。清缓存可删除 .local 下的 cache.json，保留 votes.json。
-
-## SCNet 全量分析（仅显式开启）
-设置 SCNET_API_KEY 或使用 macOS 钥匙串 rage-report-scnet。执行 python3 run.py --scnet-send --open 会向 api.scnet.cn 的 DeepSeek-V4.1-Flash-1017-Event 发送当年每条用户正文及候选的上一条助手回复末尾 250 字，产生费用。自动替换部分敏感字段与代码块；非完整脱敏，长于 1600 字截首尾。缓存按消息 ID 存在 .local；--scnet-results 只读缓存。默认 run.py 仍然本地计算。使用者图标参考 Beebom 的 GTA VI 图标重绘，512 px 透明 PNG 随包提供。图标权利归原作者。
-
-## 词云
-由当前助手提取，不需要指定供应商。按照 SKILL.md 执行，或先运行 python3 run.py --export-words .local/words.json，把每行 [序号,消息摘要,正文] 交给所选模型，按序号输出 {"0":[["原词","归一词"]],"1":[]}，覆盖 words.json 后运行 python3 run.py --import-words .local/words.json --open。若使用以前的 SCNet 分类，两次命令均加 --scnet-results，不需要再次调用 SCNet。程序按原文校验并计数。导出文件包含私人消息，请保留在 .local。
+使用者图标参考 [GTA VI 图标](https://beebom.com/gta-6-criminal-profile-explained/)重绘。模型分数为静态快照。

@@ -13,3 +13,8 @@ report.html
 decisions.json
 *.ids
 RageReport*.html
+batch-*.json
+context.json
+snapshot.json
+cache.json
+*.jsonl

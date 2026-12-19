@@ -124,3 +124,34 @@ if(D.expensive){
  if(e.quote)$('quote').textContent='「'+e.quote+'」'
  html('spent',e.day+'，'+e.model+' 在这一轮用了 <b>'+e.tokens.toLocaleString()+' Token</b>。')
 }
+if(D.insight)$('insight').textContent=D.insight
+$('save').onclick=async()=>{
+ const button=$('save'),main=document.querySelector('main')
+ button.disabled=true
+ button.textContent='生成中…'
+ const details=[...main.querySelectorAll('details:not([open])')]
+ try{
+  details.forEach(node=>node.open=true)
+  await document.fonts.ready
+  await Promise.all([...main.querySelectorAll('img')].map(img=>img.decode()))
+  const scale=Math.min(3,Math.max(1,1800/main.offsetWidth),15500/main.scrollHeight,Math.sqrt(15500000/(main.offsetWidth*main.scrollHeight)))
+  const canvas=await html2canvas(main,{scale,backgroundColor:'#faf9f6',logging:false,onclone(doc){
+   doc.querySelectorAll('#save,#mask,#count,summary').forEach(el=>el.style.visibility='hidden')
+   doc.querySelectorAll('.term').forEach(el=>{el.style.display='block';el.style.overflow='visible'})
+  }})
+  const pad=Math.round(canvas.width*.04)
+  const result=document.createElement('canvas')
+  result.width=canvas.width+2*pad;result.height=canvas.height+2*pad
+  const ctx=result.getContext('2d')
+  ctx.fillStyle='#faf9f6';ctx.fillRect(0,0,result.width,result.height)
+  ctx.drawImage(canvas,pad,pad)
+  const blob=await new Promise(resolve=>result.toBlob(resolve,'image/png'))
+  if(!blob)throw Error('PNG')
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(blob);link.download='Codex-'+D.year+'.png'
+  document.body.append(link);link.click();link.remove()
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+  button.textContent='导出长图'
+ }catch(err){console.error(err);button.textContent='重试导出'}
+ finally{details.forEach(node=>node.open=false);button.disabled=false}
+}
